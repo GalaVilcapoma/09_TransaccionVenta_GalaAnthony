@@ -1,37 +1,106 @@
-<h2 class="titulo"> Gestion de Inscripciones </h2>
+<h2 class="titulo"> Gestion de Videojuegos </h2>
 <div class="container">
     <!-- FORMULARIO -->
     <div class="formulario">
 
-        <h3> {{ editMode ? 'Editar Inscripción' : 'Nueva Inscripción' }}</h3>
-        <form (ngSubmit)="save()">
-            <input type="text" [(ngModel)]="enrollment.name" name="name" placeholder="Nombre Completo" required>
-            <input type="text" [(ngModel)]="enrollment.course" name="course" placeholder="Curso" required>
-            <input type="date" [(ngModel)]="enrollment.date" name="date" required>
-            <button type="submit">{{editMode? 'Actualizar' : 'Inscribirse'}}</button>
+        <h3> {{ editMode ? 'Editar Videojuego' : 'Nuevo Videojuego' }}</h3>
+        <form #enrollForm="ngForm" (ngSubmit)="save(enrollForm)">
+            <div class="form-group">
+                <label>Titulo</label>
+                <input type="text" [(ngModel)]="game.title" name="title" #title="ngModel" placeholder="Titulo" required minlength="2" [ngClass]="{'invalid': title.invalid && (title.touched || enrollForm.submitted), 'valid': title.valid && (title.touched || enrollForm.submitted)}">
+                <div class="errors" *ngIf="title.invalid && (title.touched || enrollForm.submitted)">
+                    <small *ngIf="title.errors?.['required']">El titulo es obligatorio.</small>
+                    <small *ngIf="title.errors?.['minlength']">Minimo 2 caracteres.</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Genero</label>
+                <input type="text" [(ngModel)]="game.genre" name="genre" #genre="ngModel" placeholder="Genero" [ngClass]="{'invalid': genre.invalid && (genre.touched || enrollForm.submitted), 'valid': genre.valid && (genre.touched || enrollForm.submitted)}">
+            </div>
+
+            <div class="form-group">
+                <label>Plataforma</label>
+                <input type="text" [(ngModel)]="game.platform" name="platform" #platform="ngModel" placeholder="Plataforma" [ngClass]="{'invalid': platform.invalid && (platform.touched || enrollForm.submitted), 'valid': platform.valid && (platform.touched || enrollForm.submitted)}">
+            </div>
+
+            <div class="form-group">
+                <label>Estudio</label>
+                <input type="text" [(ngModel)]="game.studio" name="studio" #studio="ngModel" placeholder="Estudio" [ngClass]="{'invalid': studio.invalid && (studio.touched || enrollForm.submitted), 'valid': studio.valid && (studio.touched || enrollForm.submitted)}">
+            </div>
+
+            <div class="form-group">
+                <label>Ano de lanzamiento</label>
+                <input type="number" [(ngModel)]="game.releaseYear" name="releaseYear" #releaseYear="ngModel" placeholder="2024" min="1970" [ngClass]="{'invalid': releaseYear.invalid && (releaseYear.touched || enrollForm.submitted), 'valid': releaseYear.valid && (releaseYear.touched || enrollForm.submitted)}">
+                <div class="errors" *ngIf="releaseYear.errors?.['min'] && (releaseYear.touched || enrollForm.submitted)">
+                    <small>El ano debe ser mayor o igual a 1970.</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Precio</label>
+                <input type="number" [(ngModel)]="game.price" name="price" #price="ngModel" placeholder="0.00" min="0" step="0.01" [ngClass]="{'invalid': price.invalid && (price.touched || enrollForm.submitted), 'valid': price.valid && (price.touched || enrollForm.submitted)}">
+                <div class="errors" *ngIf="price.errors?.['min'] && (price.touched || enrollForm.submitted)">
+                    <small>El precio no puede ser negativo.</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Stock</label>
+                <input type="number" [(ngModel)]="game.stock" name="stock" #stock="ngModel" placeholder="0" min="0" [ngClass]="{'invalid': stock.invalid && (stock.touched || enrollForm.submitted), 'valid': stock.valid && (stock.touched || enrollForm.submitted)}">
+                <div class="errors" *ngIf="stock.errors?.['min'] && (stock.touched || enrollForm.submitted)">
+                    <small>El stock no puede ser negativo.</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Rating (0-10)</label>
+                <input type="number" [(ngModel)]="game.rating" name="rating" #rating="ngModel" placeholder="0" min="0" max="10" step="0.1" [ngClass]="{'invalid': rating.invalid && (rating.touched || enrollForm.submitted), 'valid': rating.valid && (rating.touched || enrollForm.submitted)}">
+                <div class="errors" *ngIf="(rating.errors?.['min'] || rating.errors?.['max']) && (rating.touched || enrollForm.submitted)">
+                    <small>El rating debe estar entre 0 y 10.</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>URL de imagen</label>
+                <input type="url" [(ngModel)]="game.imageUrl" name="imageUrl" #imageUrl="ngModel" placeholder="https://" [ngClass]="{'invalid': imageUrl.invalid && (imageUrl.touched || enrollForm.submitted), 'valid': imageUrl.valid && (imageUrl.touched || enrollForm.submitted)}">
+            </div>
+
+            <div class="form-group">
+                <label>Descripcion</label>
+                <textarea [(ngModel)]="game.description" name="description" #description="ngModel" placeholder="Descripcion" rows="3" [ngClass]="{'invalid': description.invalid && (description.touched || enrollForm.submitted), 'valid': description.valid && (description.touched || enrollForm.submitted)}"></textarea>
+            </div>
+
+            <button type="submit" [disabled]="enrollForm.invalid">{{editMode? 'Actualizar' : 'Registrar'}}</button>
         </form>
     </div>
 
     <!-- LISTADO -->
     <div class="lista">
-        <h3> Inscripciones Registradas </h3>
+        <h3> Videojuegos Registrados </h3>
         <table>
             <thead>
                 <tr>
-                    <th> Nombre </th>
-                    <th> Curso </th>
-                    <th> Fecha </th>
+                    <th> Titulo </th>
+                    <th> Genero </th>
+                    <th> Plataforma </th>
+                    <th> Precio </th>
+                    <th> Stock </th>
+                    <th> Rating </th>
                     <th> Acciones </th>
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let e of enrollments">
-                    <td> {{ e.name }} </td>
-                    <td> {{ e.course }} </td>
-                    <td> {{ e.date | date }} </td>
+                <tr *ngFor="let g of games">
+                    <td> {{ g.title }} </td>
+                    <td> {{ g.genre }} </td>
+                    <td> {{ g.platform }} </td>
+                    <td> {{ g.price }} </td>
+                    <td> {{ g.stock }} </td>
+                    <td> {{ g.rating }} </td>
                     <td>
-                        <button (click)="edit(e)">Editar</button>
-                        <button (click)="delete(e.id!) ">Eliminar</button>
+                        <button (click)="edit(g)">Editar</button>
+                        <button (click)="delete(g.id!) ">Eliminar</button>
                     </td>
                 </tr>
             </tbody>

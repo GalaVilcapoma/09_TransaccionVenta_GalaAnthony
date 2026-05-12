@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { Enrollment, EnrollmentService } from '../../services/enrollments.service';
+import { NgForm } from '@angular/forms';
+import { VideoGame, VideoGameService } from '../../services/video-games.service';
 
 @Component({
   selector: 'app-enrollments',
@@ -9,12 +10,12 @@ import { Enrollment, EnrollmentService } from '../../services/enrollments.servic
   templateUrl: './enrollments.component.html'
 })
 export class EnrollmentsComponent implements OnInit {
-  enrollments: Enrollment[] = [];
-  enrollment: Enrollment = { name: '', course: '', date: '' };
+  games: VideoGame[] = [];
+  game: VideoGame = this.createEmptyGame();
   editMode = false;
 
 
-  constructor(private service: EnrollmentService) { }
+  constructor(private service: VideoGameService) { }
 
 
   ngOnInit() {
@@ -23,27 +24,33 @@ export class EnrollmentsComponent implements OnInit {
 
 
   load() {
-    this.service.getAll().subscribe(data => this.enrollments = data);
+    this.service.getAll().subscribe(data => this.games = data);
   }
 
 
-  save() {
+  save(form?: NgForm) {
     if (this.editMode) {
-      this.service.update(this.enrollment.id!, this.enrollment)
-        .subscribe(() => this.load());
-      this.editMode = false;
+      this.service.update(this.game.id!, this.game)
+        .subscribe(() => {
+          this.load();
+          this.editMode = false;
+          if (form) form.resetForm();
+        });
     } else {
-      this.service.create(this.enrollment)
-        .subscribe(() => this.load());
+      this.service.create(this.game)
+        .subscribe(() => {
+          this.load();
+          if (form) form.resetForm();
+        });
     }
 
 
-    this.enrollment = { name: '', course: '', date: '' };
+    this.game = this.createEmptyGame();
   }
 
 
-  edit(e: Enrollment) {
-    this.enrollment = { ...e };
+  edit(game: VideoGame) {
+    this.game = { ...game };
     this.editMode = true;
   }
 
@@ -51,5 +58,20 @@ export class EnrollmentsComponent implements OnInit {
   delete(id: number) {
     this.service.delete(id)
       .subscribe(() => this.load());
- }
+  }
+
+  private createEmptyGame(): VideoGame {
+    return {
+      title: '',
+      genre: '',
+      platform: '',
+      studio: '',
+      releaseYear: null,
+      price: null,
+      stock: null,
+      rating: null,
+      imageUrl: '',
+      description: ''
+    };
+  }
 }

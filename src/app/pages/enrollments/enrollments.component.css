@@ -43,7 +43,8 @@ body {
 }
 
 /* INPUTS MODERNOS */
-input {
+input,
+textarea {
   width: 100%;
   padding: 12px;
   margin-bottom: 14px;
@@ -53,7 +54,8 @@ input {
   transition: 0.3s;
 }
 
-input:focus {
+input:focus,
+textarea:focus {
   border-color: #6366f1;
   background: white;
   box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
@@ -125,4 +127,27 @@ td button:last-child {
 
 td button:hover {
   opacity: 0.8;
+}
+
+/* Form validation styles */
+.form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.form-group .errors small {
+  color: #dc2626;
+  display: block;
+  margin-top: 6px;
+}
+.invalid {
+  border-color: #dc2626 !important;
+  background: #fff7f7 !important;
+}
+.valid {
+  border-color: #16a34a !important;
+}
+button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

@@ -8,9 +8,10 @@ import { Component } from '@angular/core';
 })
 export class CoursesComponent {
 
-  courses = [ { name: 'Desarrollo web', description: 'HTML, CSS, JavaScript, Angular, React, Node.js' },
-              { name: 'Diseño gráfico', description: 'Photoshop, Illustrator, InDesign' },
-              { name: 'Marketing digital', description: 'Redes Sociales, Publicidad en línea, SEO' }
+  courses = [
+    { name: 'Skybound Legacy', description: 'Aventura y exploracion en islas flotantes.' },
+    { name: 'Neon Drift', description: 'Carreras arcade con sintetizadores y luces neon.' },
+    { name: 'Cipher Ops', description: 'Sigilo tactico con misiones cooperativas.' }
   ];
 
 }
