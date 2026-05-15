@@ -9,7 +9,7 @@ import { CoursesComponent } from './components/courses/courses.component';
 import { BenefitsComponent } from './components/benefits/benefits.component';
 import { ContactComponent } from './components/contact/contact.component';
 import { FooterComponent } from './components/footer/footer.component';
-import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { EnrollmentsComponent } from './pages/enrollments/enrollments.component';
 import { HomeComponent } from './pages/home/home.component';
@@ -29,7 +29,7 @@ import { HomeComponent } from './pages/home/home.component';
   imports: [
     BrowserModule,
     HttpClientModule,
-    FormsModule,
+    ReactiveFormsModule,
     AppRoutingModule
   ],
   providers: [],

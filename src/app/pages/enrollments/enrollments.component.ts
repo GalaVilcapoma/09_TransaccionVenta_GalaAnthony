@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { NgForm } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { VideoGame, VideoGameService } from '../../services/video-games.service';
 
 @Component({
@@ -11,11 +11,25 @@ import { VideoGame, VideoGameService } from '../../services/video-games.service'
 })
 export class EnrollmentsComponent implements OnInit {
   games: VideoGame[] = [];
-  game: VideoGame = this.createEmptyGame();
   editMode = false;
+  submitted = false;
+  enrollForm: FormGroup;
+  private editingId: number | null = null;
 
-
-  constructor(private service: VideoGameService) { }
+  constructor(private service: VideoGameService, private formBuilder: FormBuilder) {
+    this.enrollForm = this.formBuilder.group({
+      title: ['', [Validators.required, Validators.minLength(2)]],
+      genre: [''],
+      platform: [''],
+      studio: [''],
+      releaseYear: [null, [Validators.min(1970)]],
+      price: [null, [Validators.min(0)]],
+      stock: [null, [Validators.min(0)]],
+      rating: [null, [Validators.min(0), Validators.max(10)]],
+      imageUrl: [''],
+      description: ['']
+    });
+  }
 
 
   ngOnInit() {
@@ -28,36 +42,61 @@ export class EnrollmentsComponent implements OnInit {
   }
 
 
-  save(form?: NgForm) {
-    if (this.editMode) {
-      this.service.update(this.game.id!, this.game)
-        .subscribe(() => {
-          this.load();
-          this.editMode = false;
-          if (form) form.resetForm();
-        });
-    } else {
-      this.service.create(this.game)
-        .subscribe(() => {
-          this.load();
-          if (form) form.resetForm();
-        });
+  save() {
+    this.submitted = true;
+    if (this.enrollForm.invalid) {
+      this.enrollForm.markAllAsTouched();
+      return;
     }
 
+    const payload: VideoGame = {
+      ...this.createEmptyGame(),
+      ...this.enrollForm.getRawValue()
+    };
 
-    this.game = this.createEmptyGame();
+    if (this.editMode && this.editingId !== null) {
+      this.service.update(this.editingId, payload)
+        .subscribe(() => this.afterSave());
+    } else {
+      this.service.create(payload)
+        .subscribe(() => this.afterSave());
+    }
   }
 
 
   edit(game: VideoGame) {
-    this.game = { ...game };
     this.editMode = true;
+    this.editingId = game.id ?? null;
+    this.submitted = false;
+    this.enrollForm.reset();
+    this.enrollForm.patchValue({
+      title: game.title ?? '',
+      genre: game.genre ?? '',
+      platform: game.platform ?? '',
+      studio: game.studio ?? '',
+      releaseYear: game.releaseYear ?? null,
+      price: game.price ?? null,
+      stock: game.stock ?? null,
+      rating: game.rating ?? null,
+      imageUrl: game.imageUrl ?? '',
+      description: game.description ?? ''
+    });
   }
 
 
   delete(id: number) {
     this.service.delete(id)
       .subscribe(() => this.load());
+  }
+
+  isInvalid(controlName: string): boolean {
+    const control = this.enrollForm.get(controlName);
+    return !!control && control.invalid && (control.touched || this.submitted);
+  }
+
+  isValid(controlName: string): boolean {
+    const control = this.enrollForm.get(controlName);
+    return !!control && control.valid && (control.touched || this.submitted);
   }
 
   private createEmptyGame(): VideoGame {
@@ -73,5 +112,13 @@ export class EnrollmentsComponent implements OnInit {
       imageUrl: '',
       description: ''
     };
+  }
+
+  private afterSave() {
+    this.load();
+    this.editMode = false;
+    this.editingId = null;
+    this.submitted = false;
+    this.enrollForm.reset();
   }
 }
