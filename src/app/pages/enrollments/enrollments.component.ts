@@ -1,6 +1,12 @@
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { VideoGame, VideoGameService } from '../../services/video-games.service';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  Cliente,
+  Producto,
+  Venta,
+  VentaCreatePayload
+} from '../../models/ventas.models';
+import { VentasService } from '../../services/ventas.service';
 
 @Component({
   selector: 'app-enrollments',
@@ -10,115 +16,174 @@ import { VideoGame, VideoGameService } from '../../services/video-games.service'
   templateUrl: './enrollments.component.html'
 })
 export class EnrollmentsComponent implements OnInit {
-  games: VideoGame[] = [];
-  editMode = false;
+  clientes: Cliente[] = [];
+  productos: Producto[] = [];
+  ventas: Venta[] = [];
   submitted = false;
-  enrollForm: FormGroup;
-  private editingId: number | null = null;
+  successMessage = '';
+  errorMessage = '';
+  ventaForm: FormGroup;
 
-  constructor(private service: VideoGameService, private formBuilder: FormBuilder) {
-    this.enrollForm = this.formBuilder.group({
-      title: ['', [Validators.required, Validators.minLength(2)]],
-      genre: [''],
-      platform: [''],
-      studio: [''],
-      releaseYear: [null, [Validators.min(1970)]],
-      price: [null, [Validators.min(0)]],
-      stock: [null, [Validators.min(0)]],
-      rating: [null, [Validators.min(0), Validators.max(10)]],
-      imageUrl: [''],
-      description: ['']
+  constructor(private service: VentasService, private formBuilder: FormBuilder) {
+    this.ventaForm = this.formBuilder.group({
+      clientId: [null, [Validators.required]],
+      items: this.formBuilder.array([])
     });
   }
 
-
   ngOnInit() {
-    this.load();
+    this.loadData();
+    this.addItem();
   }
 
-
-  load() {
-    this.service.getAll().subscribe(data => this.games = data);
+  get itemsArray(): FormArray {
+    return this.ventaForm.get('items') as FormArray;
   }
 
+  get totalGeneral(): number {
+    return this.itemsArray.controls.reduce((acc, control, index) => {
+      return acc + this.getSubtotal(index);
+    }, 0);
+  }
+
+  loadData() {
+    this.service.getClientes().subscribe(data => (this.clientes = data));
+    this.service.getProductos().subscribe(data => (this.productos = data));
+    this.refreshVentas();
+  }
+
+  refreshVentas() {
+    this.service.listVentas().subscribe(data => (this.ventas = data));
+  }
+
+  addItem() {
+    const itemGroup = this.formBuilder.group({
+      productId: [null, [Validators.required]],
+      quantity: [1, [Validators.required, Validators.min(1)]]
+    });
+    this.itemsArray.push(itemGroup);
+  }
+
+  removeItem(index: number) {
+    if (this.itemsArray.length === 1) {
+      return;
+    }
+    this.itemsArray.removeAt(index);
+  }
+
+  onProductChange(index: number) {
+    const itemGroup = this.itemsArray.at(index) as FormGroup;
+    if (itemGroup.get('quantity')?.value == null) {
+      itemGroup.get('quantity')?.setValue(1);
+    }
+    this.validateStock();
+  }
+
+  onQuantityChange() {
+    this.validateStock();
+  }
 
   save() {
     this.submitted = true;
-    if (this.enrollForm.invalid) {
-      this.enrollForm.markAllAsTouched();
+    this.successMessage = '';
+    this.errorMessage = '';
+    if (this.ventaForm.invalid || this.itemsArray.length === 0 || !this.validateStock()) {
+      this.ventaForm.markAllAsTouched();
+      const errors = { ...(this.ventaForm.errors ?? {}) };
+      if (this.itemsArray.length === 0) {
+        errors['noItems'] = true;
+      } else {
+        delete errors['noItems'];
+      }
+      this.ventaForm.setErrors(Object.keys(errors).length > 0 ? errors : null);
+      this.errorMessage = 'Revisa los campos obligatorios y el stock antes de registrar.';
       return;
     }
 
-    const payload: VideoGame = {
-      ...this.createEmptyGame(),
-      ...this.enrollForm.getRawValue()
+    const payload: VentaCreatePayload = {
+      clientId: Number(this.ventaForm.get('clientId')?.value),
+      items: this.itemsArray.controls.map(control => ({
+        productId: Number(control.get('productId')?.value),
+        quantity: Number(control.get('quantity')?.value)
+      }))
     };
 
-    if (this.editMode && this.editingId !== null) {
-      this.service.update(this.editingId, payload)
-        .subscribe(() => this.afterSave());
-    } else {
-      this.service.create(payload)
-        .subscribe(() => this.afterSave());
-    }
-  }
-
-
-  edit(game: VideoGame) {
-    this.editMode = true;
-    this.editingId = game.id ?? null;
-    this.submitted = false;
-    this.enrollForm.reset();
-    this.enrollForm.patchValue({
-      title: game.title ?? '',
-      genre: game.genre ?? '',
-      platform: game.platform ?? '',
-      studio: game.studio ?? '',
-      releaseYear: game.releaseYear ?? null,
-      price: game.price ?? null,
-      stock: game.stock ?? null,
-      rating: game.rating ?? null,
-      imageUrl: game.imageUrl ?? '',
-      description: game.description ?? ''
+    this.service.createVenta(payload).subscribe(() => {
+      this.successMessage = 'Venta registrada correctamente.';
+      this.afterSave();
     });
   }
 
-
-  delete(id: number) {
-    this.service.delete(id)
-      .subscribe(() => this.load());
-  }
-
   isInvalid(controlName: string): boolean {
-    const control = this.enrollForm.get(controlName);
+    const control = this.ventaForm.get(controlName);
     return !!control && control.invalid && (control.touched || this.submitted);
   }
 
-  isValid(controlName: string): boolean {
-    const control = this.enrollForm.get(controlName);
-    return !!control && control.valid && (control.touched || this.submitted);
+  isItemInvalid(index: number, controlName: string): boolean {
+    const control = this.itemsArray.at(index).get(controlName);
+    return !!control && control.invalid && (control.touched || this.submitted);
   }
 
-  private createEmptyGame(): VideoGame {
-    return {
-      title: '',
-      genre: '',
-      platform: '',
-      studio: '',
-      releaseYear: null,
-      price: null,
-      stock: null,
-      rating: null,
-      imageUrl: '',
-      description: ''
-    };
+  hasStockError(index: number): boolean {
+    const control = this.itemsArray.at(index).get('quantity');
+    return !!control && control.hasError('stock') && (control.touched || this.submitted);
+  }
+
+  getPrice(index: number): number {
+    const productId = this.itemsArray.at(index).get('productId')?.value;
+    const product = this.getProductById(productId);
+    return product ? product.price : 0;
+  }
+
+  getStock(index: number): number {
+    const productId = this.itemsArray.at(index).get('productId')?.value;
+    const product = this.getProductById(productId);
+    return product ? product.stock : 0;
+  }
+
+  getSubtotal(index: number): number {
+    const qty = Number(this.itemsArray.at(index).get('quantity')?.value || 0);
+    return this.getPrice(index) * qty;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  private validateStock(): boolean {
+    let isValid = true;
+    this.itemsArray.controls.forEach(control => {
+      const productId = control.get('productId')?.value;
+      const quantity = Number(control.get('quantity')?.value || 0);
+      const product = this.getProductById(productId);
+      if (!product) {
+        return;
+      }
+      if (quantity > product.stock) {
+        control.get('quantity')?.setErrors({ stock: true });
+        isValid = false;
+      } else if (control.get('quantity')?.hasError('stock')) {
+        const errors = { ...(control.get('quantity')?.errors ?? {}) };
+        delete errors['stock'];
+        const hasErrors = Object.keys(errors).length > 0;
+        control.get('quantity')?.setErrors(hasErrors ? errors : null);
+      }
+    });
+    return isValid;
+  }
+
+  private getProductById(productId: number | null): Producto | undefined {
+    if (productId == null) {
+      return undefined;
+    }
+    return this.productos.find(p => p.id === Number(productId));
   }
 
   private afterSave() {
-    this.load();
-    this.editMode = false;
-    this.editingId = null;
     this.submitted = false;
-    this.enrollForm.reset();
+    this.ventaForm.reset();
+    this.itemsArray.clear();
+    this.addItem();
+    this.refreshVentas();
   }
 }

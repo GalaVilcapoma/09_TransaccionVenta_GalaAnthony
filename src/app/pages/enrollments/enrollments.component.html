@@ -1,107 +1,114 @@
-<h2 class="titulo"> Gestion de Videojuegos </h2>
+<h2 class="titulo"> Transaccion de Venta </h2>
 <div class="container">
-    <!-- FORMULARIO -->
     <div class="formulario">
-
-        <h3> {{ editMode ? 'Editar Videojuego' : 'Nuevo Videojuego' }}</h3>
-        <form [formGroup]="enrollForm" (ngSubmit)="save()">
+        <h3>Registrar Venta</h3>
+        <div class="alert success" *ngIf="successMessage">
+            {{ successMessage }}
+        </div>
+        <div class="alert error" *ngIf="errorMessage">
+            {{ errorMessage }}
+        </div>
+        <form [formGroup]="ventaForm" (ngSubmit)="save()">
             <div class="form-group">
-                <label>Titulo</label>
-                <input type="text" formControlName="title" placeholder="Titulo" [ngClass]="{'invalid': isInvalid('title'), 'valid': isValid('title')}">
-                <div class="errors" *ngIf="isInvalid('title')">
-                    <small *ngIf="enrollForm.get('title')?.errors?.['required']">El titulo es obligatorio.</small>
-                    <small *ngIf="enrollForm.get('title')?.errors?.['minlength']">Minimo 2 caracteres.</small>
+                <label>Cliente</label>
+                <select formControlName="clientId" [ngClass]="{'invalid': isInvalid('clientId')}">
+                    <option [ngValue]="null">Seleccione un cliente</option>
+                    <option *ngFor="let c of clientes" [ngValue]="c.id">{{ c.name }}</option>
+                </select>
+                <div class="errors" *ngIf="isInvalid('clientId')">
+                    <small>El cliente es obligatorio.</small>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Genero</label>
-                <input type="text" formControlName="genre" placeholder="Genero" [ngClass]="{'invalid': isInvalid('genre'), 'valid': isValid('genre')}">
+            <div class="items-header">
+                <h4>Productos</h4>
+                <button type="button" class="ghost" (click)="addItem()">Agregar producto</button>
             </div>
 
-            <div class="form-group">
-                <label>Plataforma</label>
-                <input type="text" formControlName="platform" placeholder="Plataforma" [ngClass]="{'invalid': isInvalid('platform'), 'valid': isValid('platform')}">
-            </div>
-
-            <div class="form-group">
-                <label>Estudio</label>
-                <input type="text" formControlName="studio" placeholder="Estudio" [ngClass]="{'invalid': isInvalid('studio'), 'valid': isValid('studio')}">
-            </div>
-
-            <div class="form-group">
-                <label>Ano de lanzamiento</label>
-                <input type="number" formControlName="releaseYear" placeholder="2024" min="1970" [ngClass]="{'invalid': isInvalid('releaseYear'), 'valid': isValid('releaseYear')}">
-                <div class="errors" *ngIf="enrollForm.get('releaseYear')?.errors?.['min'] && (enrollForm.get('releaseYear')?.touched || submitted)">
-                    <small>El ano debe ser mayor o igual a 1970.</small>
+            <div class="items-table" formArrayName="items">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Precio</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let item of itemsArray.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+                            <td>
+                                <select formControlName="productId" (change)="onProductChange(i)" [ngClass]="{'invalid': isItemInvalid(i, 'productId')}">
+                                    <option [ngValue]="null">Seleccione producto</option>
+                                    <option *ngFor="let p of productos" [ngValue]="p.id">
+                                        {{ p.name }} (stock: {{ p.stock }})
+                                    </option>
+                                </select>
+                                <div class="errors" *ngIf="isItemInvalid(i, 'productId')">
+                                    <small>El producto es obligatorio.</small>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="number" min="1" formControlName="quantity" (input)="onQuantityChange()" [ngClass]="{'invalid': isItemInvalid(i, 'quantity') || hasStockError(i)}">
+                                <div class="errors" *ngIf="isItemInvalid(i, 'quantity')">
+                                    <small *ngIf="itemsArray.at(i).get('quantity')?.errors?.['required']">La cantidad es obligatoria.</small>
+                                    <small *ngIf="itemsArray.at(i).get('quantity')?.errors?.['min']">Debe ser mayor a cero.</small>
+                                </div>
+                                <div class="errors" *ngIf="hasStockError(i)">
+                                    <small>Stock insuficiente (max {{ getStock(i) }}).</small>
+                                </div>
+                            </td>
+                            <td class="align-right">S/ {{ getPrice(i) | number:'1.2-2' }}</td>
+                            <td class="align-right">S/ {{ getSubtotal(i) | number:'1.2-2' }}</td>
+                            <td>
+                                <button type="button" class="danger" (click)="removeItem(i)">Quitar</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="errors" *ngIf="ventaForm.errors?.['noItems'] && submitted">
+                    <small>Debe agregar al menos un producto.</small>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Precio</label>
-                <input type="number" formControlName="price" placeholder="0.00" min="0" step="0.01" [ngClass]="{'invalid': isInvalid('price'), 'valid': isValid('price')}">
-                <div class="errors" *ngIf="enrollForm.get('price')?.errors?.['min'] && (enrollForm.get('price')?.touched || submitted)">
-                    <small>El precio no puede ser negativo.</small>
-                </div>
+            <div class="total-row">
+                <span>Total general</span>
+                <strong>S/ {{ totalGeneral | number:'1.2-2' }}</strong>
             </div>
 
-            <div class="form-group">
-                <label>Stock</label>
-                <input type="number" formControlName="stock" placeholder="0" min="0" [ngClass]="{'invalid': isInvalid('stock'), 'valid': isValid('stock')}">
-                <div class="errors" *ngIf="enrollForm.get('stock')?.errors?.['min'] && (enrollForm.get('stock')?.touched || submitted)">
-                    <small>El stock no puede ser negativo.</small>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Rating (0-10)</label>
-                <input type="number" formControlName="rating" placeholder="0" min="0" max="10" step="0.1" [ngClass]="{'invalid': isInvalid('rating'), 'valid': isValid('rating')}">
-                <div class="errors" *ngIf="(enrollForm.get('rating')?.errors?.['min'] || enrollForm.get('rating')?.errors?.['max']) && (enrollForm.get('rating')?.touched || submitted)">
-                    <small>El rating debe estar entre 0 y 10.</small>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>URL de imagen</label>
-                <input type="url" formControlName="imageUrl" placeholder="https://" [ngClass]="{'invalid': isInvalid('imageUrl'), 'valid': isValid('imageUrl')}">
-            </div>
-
-            <div class="form-group">
-                <label>Descripcion</label>
-                <textarea formControlName="description" placeholder="Descripcion" rows="3" [ngClass]="{'invalid': isInvalid('description'), 'valid': isValid('description')}"></textarea>
-            </div>
-
-            <button type="submit" [disabled]="enrollForm.invalid">{{editMode? 'Actualizar' : 'Registrar'}}</button>
+            <button type="submit">Registrar venta</button>
         </form>
     </div>
 
-    <!-- LISTADO -->
     <div class="lista">
-        <h3> Videojuegos Registrados </h3>
+        <h3> Ventas Registradas </h3>
         <table>
             <thead>
                 <tr>
-                    <th> Titulo </th>
-                    <th> Genero </th>
-                    <th> Plataforma </th>
-                    <th> Precio </th>
-                    <th> Stock </th>
-                    <th> Rating </th>
-                    <th> Acciones </th>
+                    <th>Cliente</th>
+                    <th>Fecha</th>
+                    <th>Total</th>
+                    <th>Cant. productos</th>
+                    <th>Detalle</th>
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let g of games">
-                    <td> {{ g.title }} </td>
-                    <td> {{ g.genre }} </td>
-                    <td> {{ g.platform }} </td>
-                    <td> {{ g.price }} </td>
-                    <td> {{ g.stock }} </td>
-                    <td> {{ g.rating }} </td>
+                <tr *ngFor="let v of ventas">
+                    <td>{{ v.clientName }}</td>
+                    <td>{{ v.date | date:'short' }}</td>
+                    <td class="align-right">S/ {{ v.total | number:'1.2-2' }}</td>
+                    <td>{{ v.itemsCount }}</td>
                     <td>
-                        <button (click)="edit(g)">Editar</button>
-                        <button (click)="delete(g.id!) ">Eliminar</button>
+                        <div class="detail">
+                            <span *ngFor="let item of v.items">
+                                {{ item.productName }} x{{ item.quantity }}
+                            </span>
+                        </div>
                     </td>
+                </tr>
+                <tr *ngIf="ventas.length === 0">
+                    <td colspan="5" class="empty">No hay ventas registradas.</td>
                 </tr>
             </tbody>
         </table>
